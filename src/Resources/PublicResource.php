@@ -14,4 +14,48 @@ class PublicResource
     {
         return $this->client->request('GET', '/v1/public/payment-methods', [], null, false);
     }
+
+    /** Start EDPay Wallet authorization for a hosted payment checkout token. */
+    public function createCheckoutWalletChallenge(string $checkoutToken, string $authorizationMode, string $idempotencyKey, ?string $accountNumber = null): array
+    {
+        $payload = ['authorization_mode' => $authorizationMode];
+        if ($accountNumber !== null) {
+            $payload['account_number'] = $accountNumber;
+        }
+        return $this->client->request(
+            'POST',
+            '/v1/payments/checkouts/' . rawurlencode($checkoutToken) . '/edpay-wallet/challenge',
+            $payload,
+            $idempotencyKey,
+            false
+        );
+    }
+
+    /** Start EDPay Wallet authorization for an issued invoice checkout link. */
+    public function createInvoiceWalletChallenge(string $invoiceLinkId, string $authorizationMode, string $idempotencyKey, ?string $accountNumber = null): array
+    {
+        $payload = ['authorization_mode' => $authorizationMode];
+        if ($accountNumber !== null) {
+            $payload['account_number'] = $accountNumber;
+        }
+        return $this->client->request(
+            'POST',
+            '/v1/invoices/checkouts/' . rawurlencode($invoiceLinkId) . '/edpay-wallet/challenge',
+            $payload,
+            $idempotencyKey,
+            false
+        );
+    }
+
+    /** Confirm a payer's 8-digit EDPay Wallet panel code; partner keys are omitted. */
+    public function confirmWalletChallengeCode(string $challengeId, string $confirmationCode, string $idempotencyKey): array
+    {
+        return $this->client->request(
+            'POST',
+            '/v1/payments/edpay-wallet/confirm-code',
+            ['challenge_id' => $challengeId, 'confirmation_code' => $confirmationCode],
+            $idempotencyKey,
+            false
+        );
+    }
 }

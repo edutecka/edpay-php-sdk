@@ -1,0 +1,63 @@
+<?php
+
+namespace EDPay\Tests;
+
+use EDPay\EDPayClient;
+use EDPay\Resources\PublicResource;
+use PHPUnit\Framework\TestCase;
+
+final class PublicWalletChallengeTest extends TestCase
+{
+    public function test_payment_challenge_uses_public_route_without_partner_authentication(): void
+    {
+        $client = new CapturingEDPayClient();
+        $resource = new PublicResource($client);
+
+        $resource->createCheckoutWalletChallenge(str_repeat('a', 64), 'device_approval', 'wallet-1');
+
+        self::assertSame([
+            'POST',
+            '/v1/payments/checkouts/' . str_repeat('a', 64) . '/edpay-wallet/challenge',
+            ['authorization_mode' => 'device_approval'],
+            'wallet-1',
+            false,
+        ], $client->calls[0]);
+    }
+
+    public function test_invoice_and_code_confirmation_use_public_routes(): void
+    {
+        $client = new CapturingEDPayClient();
+        $resource = new PublicResource($client);
+
+        $resource->createInvoiceWalletChallenge('plink_' . str_repeat('b', 32), 'panel_code', 'invoice-1', '12345678');
+        $resource->confirmWalletChallengeCode('wpc_123', '12345678', 'confirm-1');
+
+        self::assertSame([
+            'POST',
+            '/v1/invoices/checkouts/plink_' . str_repeat('b', 32) . '/edpay-wallet/challenge',
+            ['authorization_mode' => 'panel_code', 'account_number' => '12345678'],
+            'invoice-1',
+            false,
+        ], $client->calls[0]);
+        self::assertSame([
+            'POST',
+            '/v1/payments/edpay-wallet/confirm-code',
+            ['challenge_id' => 'wpc_123', 'confirmation_code' => '12345678'],
+            'confirm-1',
+            false,
+        ], $client->calls[1]);
+    }
+}
+
+final class CapturingEDPayClient extends EDPayClient
+{
+    public array $calls = [];
+
+    public function __construct() {}
+
+    public function request(string $method, string $path, array $data = [], ?string $idempotencyKey = null, bool $authenticated = true): array
+    {
+        $this->calls[] = [$method, $path, $data, $idempotencyKey, $authenticated];
+        return [];
+    }
+}
