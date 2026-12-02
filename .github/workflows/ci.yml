@@ -24,4 +24,4 @@ jobs:
       - run: composer validate --no-check-publish
       - name: Lint PHP sources
         run: find src -name '*.php' -print0 | xargs -0 -n1 php -l
-      - run: vendor/bin/phpunit
+      - run: vendor/bin/phpunit tests/
