@@ -48,12 +48,12 @@ class PublicResource
     }
 
     /** Confirm a payer's 8-digit EDPay Wallet panel code; partner keys are omitted. */
-    public function confirmWalletChallengeCode(string $challengeId, string $confirmationCode, string $idempotencyKey): array
+    public function confirmWalletChallengeCode(string $challengeId, int $generation, string $confirmationCode, string $idempotencyKey): array
     {
         return $this->client->request(
             'POST',
             '/v1/payments/edpay-wallet/confirm-code',
-            ['challenge_id' => $challengeId, 'confirmation_code' => $confirmationCode],
+            ['challenge_id' => $challengeId, 'generation' => $generation, 'confirmation_code' => $confirmationCode],
             $idempotencyKey,
             false
         );

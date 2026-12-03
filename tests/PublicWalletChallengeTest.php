@@ -30,7 +30,7 @@ final class PublicWalletChallengeTest extends TestCase
         $resource = new PublicResource($client);
 
         $resource->createInvoiceWalletChallenge('plink_' . str_repeat('b', 32), 'panel_code', 'invoice-1', '12345678');
-        $resource->confirmWalletChallengeCode('wpc_123', '12345678', 'confirm-1');
+        $resource->confirmWalletChallengeCode('wpc_123', 2, '12345678', 'confirm-1');
 
         self::assertSame([
             'POST',
@@ -42,7 +42,7 @@ final class PublicWalletChallengeTest extends TestCase
         self::assertSame([
             'POST',
             '/v1/payments/edpay-wallet/confirm-code',
-            ['challenge_id' => 'wpc_123', 'confirmation_code' => '12345678'],
+            ['challenge_id' => 'wpc_123', 'generation' => 2, 'confirmation_code' => '12345678'],
             'confirm-1',
             false,
         ], $client->calls[1]);

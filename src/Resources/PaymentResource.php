@@ -19,10 +19,28 @@ class PaymentResource
         return $payment;
     }
 
-    /** Start a server-to-server payment method for an existing payment. */
+    /**
+     * Start a server-to-server payment method for an existing payment.
+     * For EDPay Wallet, use method=edpay_wallet, account_number, and
+     * authorization_mode=device_approval|email_code. The QR challenge comes
+     * inline from create() and does not require this call.
+     * @param array{method:string, phone?:string, channel?:array, account_number?:string, authorization_mode?:'device_approval'|'email_code'} $params
+     */
     public function privateCheckout(string $paymentId, array $params, string $idempotencyKey): array
     {
         return $this->client->request('POST', '/v1/payments/' . rawurlencode($paymentId) . '/private-checkout', $params, $idempotencyKey);
+    }
+
+    /** Cancel a pending EDPay Wallet challenge without cancelling or duplicating the payment. */
+    public function cancelEdpayWalletChallenge(string $paymentId, string $challengeId, int $generation, string $idempotencyKey): array
+    {
+        return $this->client->request('DELETE', '/v1/payments/' . rawurlencode($paymentId) . '/edpay-wallet-challenges/' . rawurlencode($challengeId), ['generation' => $generation], $idempotencyKey);
+    }
+
+    /** Read challenge status and current generation after a reload or retry. */
+    public function getEdpayWalletChallenge(string $paymentId, string $challengeId): array
+    {
+        return $this->client->request('GET', '/v1/payments/' . rawurlencode($paymentId) . '/edpay-wallet-challenges/' . rawurlencode($challengeId));
     }
 
     public function publicCheckout(string $paymentId, array $params, string $idempotencyKey): array
