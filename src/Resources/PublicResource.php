@@ -18,6 +18,7 @@ class PublicResource
     /** Start EDPay Wallet authorization for a hosted payment checkout token. */
     public function createCheckoutWalletChallenge(string $checkoutToken, string $authorizationMode, string $idempotencyKey, ?string $accountNumber = null): array
     {
+        $this->validateWalletChallenge($authorizationMode, $accountNumber);
         $payload = ['authorization_mode' => $authorizationMode];
         if ($accountNumber !== null) {
             $payload['account_number'] = $accountNumber;
@@ -34,6 +35,7 @@ class PublicResource
     /** Start EDPay Wallet authorization for an issued invoice checkout link. */
     public function createInvoiceWalletChallenge(string $invoiceLinkId, string $authorizationMode, string $idempotencyKey, ?string $accountNumber = null): array
     {
+        $this->validateWalletChallenge($authorizationMode, $accountNumber);
         $payload = ['authorization_mode' => $authorizationMode];
         if ($accountNumber !== null) {
             $payload['account_number'] = $accountNumber;
@@ -81,5 +83,15 @@ class PublicResource
             $idempotencyKey,
             false
         );
+    }
+
+    private function validateWalletChallenge(string $authorizationMode, ?string $accountNumber): void
+    {
+        if ($authorizationMode === 'email_code' && $accountNumber === null) {
+            throw new \InvalidArgumentException('Email-code confirmation requires an EDPay account number.');
+        }
+        if ($authorizationMode === 'totp_code' && $accountNumber !== null) {
+            throw new \InvalidArgumentException('QR confirmation must omit the account number.');
+        }
     }
 }

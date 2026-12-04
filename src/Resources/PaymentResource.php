@@ -22,12 +22,15 @@ class PaymentResource
     /**
      * Start a server-to-server payment method for an existing payment.
      * For EDPay Wallet, use method=edpay_wallet, account_number, and
-     * authorization_mode=device_approval|email_code. The QR challenge comes
+     * authorization_mode=email_code (account-number confirmation). QR confirmation uses the challenge returned by create() and the payer’s authenticated EDPay session. The QR challenge comes
      * inline from create() and does not require this call.
-     * @param array{method:string, phone?:string, channel?:array, account_number?:string, authorization_mode?:'device_approval'|'email_code'} $params
+     * @param array{method:string, phone?:string, channel?:array, account_number?:string, authorization_mode?:'email_code'} $params
      */
     public function privateCheckout(string $paymentId, array $params, string $idempotencyKey): array
     {
+        if (($params['method'] ?? null) === 'edpay_wallet' && isset($params['account_number']) && ($params['authorization_mode'] ?? null) !== 'email_code') {
+            throw new \InvalidArgumentException('EDPay Wallet account-number confirmation requires email_code.');
+        }
         return $this->client->request('POST', '/v1/payments/' . rawurlencode($paymentId) . '/private-checkout', $params, $idempotencyKey);
     }
 

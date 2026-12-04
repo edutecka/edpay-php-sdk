@@ -14,7 +14,7 @@ The EDPay PHP SDK is a server-side client for the EDPay payment platform. It pro
 From your application's root directory, install the SDK with Composer:
 
 ```bash
-composer require edutecka/edpay-php-sdk:^1.6.7
+composer require edutecka/edpay-php-sdk:^1.6.8
 ```
 
 Composer installs the SDK and registers its autoloader. You can then use the `EDPay\EDPayClient` class in your PHP application.
@@ -99,9 +99,11 @@ $checkout = $client->payments()->publicCheckout(
 
 Use `listCheckouts($paymentId)` to read private executions, public/link executions, and sessions where no method was submitted; each execution keeps its originating checkout mode. Use `retrieve($paymentId)` to read current remote payment status. In Laravel, `payments()->get($reference)` looks up an already stored payment locally without HTTP; use it to reuse the existing record and avoid creating a duplicate.
 
+Custom integrations that assumed account authorization could complete without a buyer code must update that flow. Account-number payments now require an eight-digit email code sent without disclosing the verified email address. QR payments require a scan in an authenticated EDPay session and a six-digit TOTP when configured, otherwise an eight-digit email code. Include the current `generation` in confirmations and cancellations; retries and status checks must use the active challenge generation.
+
 ## EDPay Wallet checkout options
 
-EDPay Wallet is available in hosted checkout and through the partner payment flow. `payments()->create()` remains the normal payment registration call; when EDPay Wallet is enabled, its response includes the initial `data.edpay_wallet` challenge and QR JSON. Do not make a separate QR request or open a checkout link just to obtain the QR. For account or email confirmation, start the selected operation with `privateCheckout()` on that same payment.
+EDPay Wallet is available in hosted checkout and through the partner payment flow. `payments()->create()` remains the normal payment registration call; when EDPay Wallet is enabled, its response includes the initial `data.edpay_wallet` challenge and QR JSON. Do not make a separate QR request or open a checkout link just to obtain the QR. For account-number confirmation, start one `privateCheckout()` request with `authorization_mode: "email_code"`; EDPay sends an eight-digit code to the verified account email without revealing the address. QR confirmation requires the payer to scan in an authenticated EDPay session and enter a six-digit TOTP when configured, otherwise an eight-digit email code.
 
 ```php
 $payment = $client->payments()->create([
@@ -115,13 +117,13 @@ $qrPayload = $wallet['qr'] ?? null; // Complete JSON for your QR image library.
 $accountAttempt = $client->payments()->privateCheckout($payment['data']['id'], [
     'method' => 'edpay_wallet',
     'account_number' => '12345678',
-    'authorization_mode' => 'device_approval', // or 'email_code'
+    'authorization_mode' => 'email_code'
 ], 'ORDER-10492-WALLET-ACCOUNT-1');
 // The QR challenge is created by `payments.create` and returned at `data.edpay_wallet.qr`; use it directly without a second request.
 // Confirm an email code entered by the buyer on your server with paymentMethods()->confirmWalletChallengeCode(...).
 ```
 
-The API derives amount and currency from the payment. The `challenge_id` is an opaque reference. A separately authenticated EDPay payer session is required for account confirmation; the partner SDK does not create or approve that human session. For email code entry, use `confirmWalletChallengeCode($challengeId, $generation, $code, $idempotencyKey)` from your server and do not log the code.
+The API derives amount and currency from the payment. The `challenge_id` is an opaque reference. Account-number confirmation uses an eight-digit email code sent to the verified account email without disclosing the address. QR confirmation requires an authenticated EDPay payer session and a six-digit TOTP when configured, otherwise an eight-digit email code. For email code entry, use `confirmWalletChallengeCode($challengeId, $generation, $code, $idempotencyKey)` from your server and do not log the code.
 
 ### Custom interface, retries, and cancellation
 
@@ -143,7 +145,7 @@ Each row tells you what the call does and when to use it. Partner calls use the 
 |---|---|---|---|
 | Payments · local Laravel lookup | `payments()->get(reference)` | No HTTP request | Finds an already persisted payment by merchant reference; use it to reuse the local record instead of creating a duplicate. |
 | Payments | `payments()->create` | `POST /v1/payments` | Registers the parent payment. When EDPay Wallet is active, the response includes `data.edpay_wallet` and its QR JSON. |
-| Payments | `payments()->privateCheckout` | `POST /v1/payments/{id}/private-checkout` | Starts a method on the existing payment. For EDPay Wallet, omit `account_number` for QR or provide an account number and choose device/email confirmation. |
+| Payments | `payments()->privateCheckout` | `POST /v1/payments/{id}/private-checkout` | Starts a method on the existing payment. For EDPay Wallet, omit `account_number` for QR or provide an account number and choose email-code confirmation for account-number payments or TOTP/email-code confirmation after QR scan. |
 | Payments | `getEdpayWalletChallenge` | `GET /v1/payments/{id}/edpay-wallet-challenges/{challenge_id}` | Reads challenge/payment status and the current generation for recovery after a reload. |
 | Payments | `payments()->cancelEdpayWalletChallenge` | `DELETE /v1/payments/{id}/edpay-wallet-challenges/{challenge_id}` with `{generation}` from the active challenge response | Cancels an active wallet challenge when the payer closes the confirmation UI; it does not cancel the parent payment. |
 | Payments | `payments()->publicCheckout` | `POST /v1/payments/{id}/public-checkout` | Creates an opaque token for EDPay-hosted checkout on the existing payment. |

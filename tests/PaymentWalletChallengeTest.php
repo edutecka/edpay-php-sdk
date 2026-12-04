@@ -17,7 +17,7 @@ final class PaymentWalletChallengeTest extends TestCase
         ], 'ORDER-10492-CREATE');
         $payments->privateCheckout('pay_123', ['method' => 'edpay_wallet'], 'wallet-qr-1');
         $payments->privateCheckout('pay_123', [
-            'method' => 'edpay_wallet', 'account_number' => '12345678', 'authorization_mode' => 'device_approval',
+            'method' => 'edpay_wallet', 'account_number' => '12345678', 'authorization_mode' => 'email_code',
         ], 'wallet-account-1');
         $payments->privateCheckout('pay_123', [
             'method' => 'edpay_wallet', 'account_number' => '12345678', 'authorization_mode' => 'email_code',
@@ -28,7 +28,7 @@ final class PaymentWalletChallengeTest extends TestCase
         self::assertSame([
             ['POST', '/v1/payments', ['amount_minor' => 50000, 'currency' => 'MZN', 'reference' => 'ORDER-10492'], 'ORDER-10492-CREATE', true],
             ['POST', '/v1/payments/pay_123/private-checkout', ['method' => 'edpay_wallet'], 'wallet-qr-1', true],
-            ['POST', '/v1/payments/pay_123/private-checkout', ['method' => 'edpay_wallet', 'account_number' => '12345678', 'authorization_mode' => 'device_approval'], 'wallet-account-1', true],
+            ['POST', '/v1/payments/pay_123/private-checkout', ['method' => 'edpay_wallet', 'account_number' => '12345678', 'authorization_mode' => 'email_code'], 'wallet-account-1', true],
             ['POST', '/v1/payments/pay_123/private-checkout', ['method' => 'edpay_wallet', 'account_number' => '12345678', 'authorization_mode' => 'email_code'], 'wallet-email-1', true],
             ['GET', '/v1/payments/pay_123/edpay-wallet-challenges/wpc_123', [], null, true],
             ['DELETE', '/v1/payments/pay_123/edpay-wallet-challenges/wpc_123', ['generation' => 2], 'wallet-cancel-1', true],
