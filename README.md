@@ -14,7 +14,7 @@ The EDPay PHP SDK is a server-side client for the EDPay payment platform. It pro
 From your application's root directory, install the SDK with Composer:
 
 ```bash
-composer require edutecka/edpay-php-sdk:^1.6.9
+composer require edutecka/edpay-php-sdk:^1.6.10
 ```
 
 Composer installs the SDK and registers its autoloader. You can then use the `EDPay\EDPayClient` class in your PHP application.
@@ -156,10 +156,10 @@ Each row tells you what the call does and when to use it. Partner calls use the 
 | Payments | `payments()->list` | `GET /v1/payments` | Lists account payments for reconciliation or history. |
 | Hosted checkout | `payments()->getCheckout` | `GET /v1/payments/checkouts/{token}` | Loads the buyer-facing hosted or link checkout with its opaque token. |
 | Hosted checkout | `payments()->submitCheckoutPayment` | `POST /v1/payments/checkouts/{token}/payment` | Submits the buyer-selected method and required method fields with an idempotency key. |
-| Hosted checkout | `paymentMethods()->createCheckoutWalletChallenge` | `POST /v1/payments/checkouts/{token}/edpay-wallet/challenge` | Starts a buyer-scoped EDPay Wallet challenge with an idempotency key; sends no partner authentication. |
+| Hosted checkout | `paymentMethods()->createCheckoutWalletChallenge` | `POST /v1/payments/checkouts/{token}/edpay-wallet/challenge` | Starts device approval or email confirmation with an account number, or TOTP-mode QR authorization; sends no partner authentication. |
 | Hosted checkout | `paymentMethods()->resendCheckoutWalletEmailCode` | `POST /v1/payments/checkouts/{token}/edpay-wallet/challenge/resend` | Resends an active email code using the current generation; sends no partner authentication. |
 | Hosted checkout | `paymentMethods()->cancelCheckoutWalletChallenge` | `POST /v1/payments/checkouts/{token}/edpay-wallet/challenge/cancel` | Cancels a buyer-scoped challenge by checkout token, challenge ID, and current generation; sends no partner authentication. |
-| Invoice checkout | `paymentMethods()->createInvoiceWalletChallenge` | `POST /v1/invoices/checkouts/{link_id}/edpay-wallet/challenge` | Starts a wallet challenge for an issued invoice checkout link; sends no partner authentication. |
+| Invoice checkout | `paymentMethods()->createInvoiceWalletChallenge` | `POST /v1/invoices/checkouts/{link_id}/edpay-wallet/challenge` | Starts device approval or email confirmation with an account number, or TOTP-mode QR authorization for an invoice checkout link; sends no partner authentication. |
 | Invoice checkout | `paymentMethods()->resendInvoiceWalletEmailCode` | `POST /v1/invoices/checkouts/{link_id}/edpay-wallet/challenge/resend` | Resends an active invoice email code using the current generation; sends no partner authentication. |
 | Invoice checkout | `paymentMethods()->cancelInvoiceWalletChallenge` | `POST /v1/invoices/checkouts/{link_id}/edpay-wallet/challenge/cancel` | Cancels a buyer-scoped challenge by invoice link ID, challenge ID, and current generation; sends no partner authentication. |
 | Buyer confirmation | `paymentMethods()->confirmWalletChallengeCode` | `POST /v1/payments/edpay-wallet/confirm-code` | Submits a one-time email code with the current challenge generation and idempotency key; this public endpoint omits partner authentication. Do not expose or log the code. |

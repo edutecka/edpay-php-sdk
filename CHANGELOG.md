@@ -1,3 +1,8 @@
+## 1.6.10
+
+- Clarify QR authenticator and email fallback confirmation paths in PHP/Laravel documentation.
+- Document account-number device approval for both hosted payment and invoice checkout links, matching API release `e776fbf`.
+
 ## 1.6.9
 
 - Add EDPay account device-approval, explicit email-code alternatives, and hosted email-code resend helpers.
