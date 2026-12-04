@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \EDPay\Resources\InvoiceResource invoices()
  * @method static \EDPay\Resources\SubscriptionResource subscriptions()
  * @method static \EDPay\Resources\CustomerResource customers()
+ * @method static \EDPay\Resources\PublicResource paymentMethods()
  * @method static \EDPay\Resources\WebhookResource webhooks()
  * @method static array request(string $method, string $path, array $data = [], ?string $idempotencyKey = null)
  *

@@ -16,7 +16,7 @@ final class PublicWalletChallengeTest extends TestCase
             $resource->createCheckoutWalletChallenge(str_repeat('a', 64), 'email_code', 'wallet-1');
             self::fail('Email-code confirmation must require an account number.');
         } catch (\InvalidArgumentException $exception) {
-            self::assertStringContainsString('requires an EDPay account number', $exception->getMessage());
+            self::assertStringContainsString('requires an 8 to 16 digit EDPay account number', $exception->getMessage());
         }
 
         try {
@@ -89,6 +89,39 @@ final class PublicWalletChallengeTest extends TestCase
             'cancel-invoice-1',
             false,
         ], $client->calls[1]);
+    }
+
+    public function test_device_email_qr_and_resend_use_current_public_contract(): void
+    {
+        $client = new CapturingEDPayClient();
+        $resource = new PublicResource($client);
+
+        $resource->createCheckoutWalletDeviceApproval(str_repeat('a', 64), '12345678', 'device-1');
+        $resource->createInvoiceWalletEmailCode('plink_' . str_repeat('b', 32), '12345678', 'email-1');
+        $resource->createCheckoutWalletQrChallenge(str_repeat('a', 64), 'qr-1');
+        $resource->resendCheckoutWalletEmailCode(str_repeat('a', 64), 'wpc_123', 2);
+        $resource->resendInvoiceWalletEmailCode('plink_' . str_repeat('b', 32), 'wpc_456', 3);
+
+        self::assertSame([
+            'POST', '/v1/payments/checkouts/' . str_repeat('a', 64) . '/edpay-wallet/challenge',
+            ['authorization_mode' => 'device_approval', 'account_number' => '12345678'], 'device-1', false,
+        ], $client->calls[0]);
+        self::assertSame([
+            'POST', '/v1/invoices/checkouts/plink_' . str_repeat('b', 32) . '/edpay-wallet/challenge',
+            ['authorization_mode' => 'email_code', 'account_number' => '12345678'], 'email-1', false,
+        ], $client->calls[1]);
+        self::assertSame([
+            'POST', '/v1/payments/checkouts/' . str_repeat('a', 64) . '/edpay-wallet/challenge',
+            ['authorization_mode' => 'totp_code'], 'qr-1', false,
+        ], $client->calls[2]);
+        self::assertSame([
+            'POST', '/v1/payments/checkouts/' . str_repeat('a', 64) . '/edpay-wallet/challenge/resend',
+            ['challenge_id' => 'wpc_123', 'generation' => 2], null, false,
+        ], $client->calls[3]);
+        self::assertSame([
+            'POST', '/v1/invoices/checkouts/plink_' . str_repeat('b', 32) . '/edpay-wallet/challenge/resend',
+            ['challenge_id' => 'wpc_456', 'generation' => 3], null, false,
+        ], $client->calls[4]);
     }
 }
 
