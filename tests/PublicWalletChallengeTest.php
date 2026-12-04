@@ -47,6 +47,30 @@ final class PublicWalletChallengeTest extends TestCase
             false,
         ], $client->calls[1]);
     }
+
+    public function test_hosted_challenge_cancellation_uses_public_token_routes(): void
+    {
+        $client = new CapturingEDPayClient();
+        $resource = new PublicResource($client);
+
+        $resource->cancelCheckoutWalletChallenge(str_repeat('c', 64), 'wpc_payment', 3, 'cancel-payment-1');
+        $resource->cancelInvoiceWalletChallenge('plink_' . str_repeat('d', 32), 'wpc_invoice', 2, 'cancel-invoice-1');
+
+        self::assertSame([
+            'POST',
+            '/v1/payments/checkouts/' . str_repeat('c', 64) . '/edpay-wallet/challenge/cancel',
+            ['challenge_id' => 'wpc_payment', 'generation' => 3],
+            'cancel-payment-1',
+            false,
+        ], $client->calls[0]);
+        self::assertSame([
+            'POST',
+            '/v1/invoices/checkouts/plink_' . str_repeat('d', 32) . '/edpay-wallet/challenge/cancel',
+            ['challenge_id' => 'wpc_invoice', 'generation' => 2],
+            'cancel-invoice-1',
+            false,
+        ], $client->calls[1]);
+    }
 }
 
 final class CapturingEDPayClient extends EDPayClient

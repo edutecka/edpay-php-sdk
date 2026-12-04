@@ -47,6 +47,30 @@ class PublicResource
         );
     }
 
+    /** Cancel a buyer-scoped EDPay Wallet challenge for a hosted payment checkout. */
+    public function cancelCheckoutWalletChallenge(string $checkoutToken, string $challengeId, int $generation, string $idempotencyKey): array
+    {
+        return $this->client->request(
+            'POST',
+            '/v1/payments/checkouts/' . rawurlencode($checkoutToken) . '/edpay-wallet/challenge/cancel',
+            ['challenge_id' => $challengeId, 'generation' => $generation],
+            $idempotencyKey,
+            false
+        );
+    }
+
+    /** Cancel a buyer-scoped EDPay Wallet challenge for a hosted invoice checkout. */
+    public function cancelInvoiceWalletChallenge(string $invoiceLinkId, string $challengeId, int $generation, string $idempotencyKey): array
+    {
+        return $this->client->request(
+            'POST',
+            '/v1/invoices/checkouts/' . rawurlencode($invoiceLinkId) . '/edpay-wallet/challenge/cancel',
+            ['challenge_id' => $challengeId, 'generation' => $generation],
+            $idempotencyKey,
+            false
+        );
+    }
+
     /** Confirm a payer's 8-digit EDPay Wallet panel code; partner keys are omitted. */
     public function confirmWalletChallengeCode(string $challengeId, int $generation, string $confirmationCode, string $idempotencyKey): array
     {
